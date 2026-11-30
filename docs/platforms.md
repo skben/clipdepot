@@ -4,7 +4,7 @@ A platform is listed as "verified" only after real testing. Update the table whe
 
 | Platform | Provider | Status | Verified |
 |---|---|---|---|
-| ChromeOS Crostini (Debian 13, sommelier, XWayland `:0`) | `x11` | **Verified** | 2026-11-29: capture, restore (`copy`) served to other X clients, round-trip test |
+| ChromeOS Crostini (Debian 13, sommelier, XWayland `:0`) | `x11` | **Partial** | 2026-11-29: copies between Linux apps are captured and restored. 2026-11-30: copies made in Chrome/ChromeOS apps are **not** captured; sommelier has no data-control protocol and ChromeOS sends the clipboard to Linux only when a Linux window has focus |
 | Linux X11 | `x11` (XFixes, pure Go) | Implemented; same code path as Crostini | via XWayland only |
 | Linux Wayland with data-control (Sway/wlroots, KDE Plasma 6, Hyprland, COSMIC) | `wayland` (`wl-paste --watch`, `wl-copy`) | Implemented, **not verified** | — |
 | Linux Wayland GNOME (Mutter) | — | **Not supported**: no data-control protocol; `x11` sees only XWayland apps | — |
@@ -20,7 +20,7 @@ Run `clipdepot doctor` to see which provider is chosen.
 
 ## Known limitations
 
-- **Crostini:** the clipboard is synced between ChromeOS and the Linux container through sommelier. Copies made in ChromeOS apps (Chrome, Files) should reach X11 and be captured. Confirm with `clipdepot doctor --show` after copying in Chrome.
+- **Crostini:** sommelier only implements `wl_data_device`, which the ChromeOS compositor delivers to the *focused* client. A copy made in Chrome reaches the Linux X11 clipboard (and clipdepot) only after a Linux GUI window gets focus. The ChromeOS Terminal app is not a Linux window. Capturing ChromeOS copies directly needs a bridge from the ChromeOS side, such as a Chrome extension posting to the daemon (not implemented).
 - **X11:**
   - `copy` serves at most about 256 KiB (the X request size limit, since INCR serving is not implemented). Reading larger clips works through INCR, up to `max_item_bytes`.
   - The PRIMARY selection is not recorded.
