@@ -1,0 +1,34 @@
+# clipdepot configuration. All values shown are the defaults.
+storage:
+  path: ""                 # empty = platform default (~/.local/share/clipdepot/clipdepot.db)
+  max_items: 10000         # favorites are never pruned
+  retention_days: 30       # 0 = keep forever
+  max_item_bytes: 2097152  # larger clips are ignored
+
+monitor:
+  enabled: true
+  provider: auto           # auto | x11 | wayland | darwin | windows
+  polling_interval_ms: 500 # only for polling providers
+  deduplicate: consecutive # off | consecutive | global
+  include_primary: false   # X11/Wayland PRIMARY selection (not implemented yet)
+
+privacy:
+  exclude_apps: []         # matched against source application (not available on Wayland)
+  exclude_patterns: []     # Go regular expressions; matching clips are not stored
+  detect_sensitive: true   # secret/token/credit card detector
+  store_sensitive: false   # false = detected secrets are never stored
+
+search:
+  enabled: true
+  max_results: 100
+
+mcp:
+  enabled: true
+  allow_clipboard_write: false # expose clipboard_copy to agents
+  preview_chars: 200
+  max_age: ""              # e.g. "7d": agents only see recent clips
+  allowed_types: []        # e.g. [text, code, url]; empty = all
+  audit_log: true          # log tool calls (never contents)
+
+log:
+  level: info
