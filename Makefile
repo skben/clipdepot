@@ -18,7 +18,8 @@ vet:
 	$(GO) vet ./...
 
 install: build
-	install -Dm755 bin/clipdepot $(HOME)/.local/bin/clipdepot
+	mkdir -p $(HOME)/.local/bin
+	install -m755 bin/clipdepot $(HOME)/.local/bin/clipdepot
 
 cross:
 	GOOS=darwin GOARCH=arm64 $(GO) build -o /dev/null ./cmd/clipdepot

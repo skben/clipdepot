@@ -29,7 +29,9 @@
   go version
   ```
 
-  If you see `command not found`, install Go without admin rights:
+  If you see `command not found`, install Go without admin rights.
+
+  **Linux:**
 
   ```sh
   curl -LO https://go.dev/dl/$(curl -s 'https://go.dev/VERSION?m=text' | head -1).linux-amd64.tar.gz
@@ -38,10 +40,22 @@
   source ~/.bashrc
   ```
 
+  **macOS:** with [Homebrew](https://brew.sh) just run `brew install go`. Without Homebrew:
+
+  ```sh
+  ARCH=$(uname -m | sed 's/x86_64/amd64/')    # arm64 on Apple Silicon, amd64 on Intel
+  curl -LO https://go.dev/dl/$(curl -s 'https://go.dev/VERSION?m=text' | head -1).darwin-$ARCH.tar.gz
+  mkdir -p ~/.local && tar -xzf go*.darwin-$ARCH.tar.gz -C ~/.local && rm go*.darwin-$ARCH.tar.gz
+  echo 'export PATH=$HOME/.local/go/bin:$HOME/.local/bin:$PATH' >> ~/.zshrc
+  source ~/.zshrc
+  ```
+
+  Don't use the Linux download on a Mac: `go` would fail with `exec format error`.
+
   Any Go version from 1.21 on works: if your version is older than the one in `go.mod`, Go downloads the right one by itself.
 
-- **make**, usually already installed. If not: `sudo apt install make`.
-- **Wayland only (not ChromeOS):** `sudo apt install wl-clipboard`.
+- **make**, usually already installed. If not: `sudo apt install make` (Linux) or `xcode-select --install` (macOS).
+- **Linux on Wayland only (not ChromeOS):** `sudo apt install wl-clipboard`.
 
 ## 2. Install
 
@@ -52,13 +66,16 @@ make install
 clipdepot version     # should print: clipdepot <version>
 ```
 
-`make install` puts the program in `~/.local/bin/clipdepot`. If `clipdepot version` says `command not found`, add that folder to your PATH:
+`make install` puts the program in `~/.local/bin/clipdepot` (same on Linux and macOS). If `clipdepot version` says `command not found`, add that folder to your PATH:
 
 ```sh
-echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc && source ~/.bashrc
+echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc && source ~/.bashrc   # Linux
+echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.zshrc && source ~/.zshrc     # macOS
 ```
 
-## 3. Start recording
+## 3. Start recording (Linux)
+
+> **macOS:** recording is not available yet, and `clipdepot service install` is Linux-only. Skip to [section 5](#5-use-it-from-claude-code) if you want to set up the AI tools; the other commands work but your history stays empty for now.
 
 The easiest way is to start clipdepot automatically every time you log in (Linux):
 
@@ -144,7 +161,7 @@ More details: [docs/agents.md](docs/agents.md).
 - **Anything an AI agent reads is sent to that AI provider**, as with any other context you give it. To let agents see only recent items: `clipdepot config set mcp.max_age 7d`.
 - Old items are deleted after 30 days, and at most 10,000 are kept. Favorites (`clipdepot favorite 3`) are always kept.
 
-All settings: run `clipdepot config init`, then edit `~/.config/clipdepot/config.yaml`. Every option is explained inside the file.
+All settings: run `clipdepot config init`, then edit `~/.config/clipdepot/config.yaml` (Linux) or `~/Library/Application Support/clipdepot/config.yaml` (macOS). Every option is explained inside the file.
 
 ## Troubleshooting
 
@@ -156,14 +173,26 @@ All settings: run `clipdepot config init`, then edit `~/.config/clipdepot/config
 | *no usable clipboard provider* | On Wayland install `wl-clipboard`. On GNOME Wayland, recording is not possible. |
 | `copy` says *daemon not running* | `copy` needs the background service: `clipdepot start`. |
 | Claude Code doesn't show the tools | Open a new session, and check `claude mcp list`. |
+| `go` says *exec format error* (macOS) | You installed the Linux build of Go. Run `rm -rf ~/.local/go` and install the macOS one (section 1). |
 
 ## Uninstall
+
+**Linux:**
 
 ```sh
 clipdepot service uninstall             # stop the login service
 claude mcp remove clipdepot --scope user
 rm ~/.local/bin/clipdepot
 rm -r ~/.local/share/clipdepot ~/.config/clipdepot   # deletes your history and settings
+```
+
+**macOS:**
+
+```sh
+clipdepot stop 2>/dev/null              # stop the background process, if you started it
+claude mcp remove clipdepot --scope user
+rm ~/.local/bin/clipdepot
+rm -r ~/Library/Application\ Support/clipdepot ~/Library/Caches/clipdepot   # deletes your history and settings
 ```
 
 ## More documentation
