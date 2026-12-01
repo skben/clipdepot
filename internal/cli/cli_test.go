@@ -16,6 +16,7 @@ import (
 	"clipdepot/internal/config"
 	"clipdepot/internal/daemon"
 	"clipdepot/internal/output"
+	"clipdepot/internal/paths"
 )
 
 func env(t *testing.T) string {
@@ -25,6 +26,7 @@ func env(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Setenv("HOME", dir) // macOS paths live under ~/Library and ignore XDG_*
 	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, "d"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "c"))
 	t.Setenv("CLIPDEPOT_RUNTIME_DIR", filepath.Join(dir, "r"))
@@ -175,7 +177,10 @@ func TestDirectWritesAndErrors(t *testing.T) {
 	if _, _, code := run(t, "favorite", "1"); code != output.ExitNotFound {
 		t.Fatalf("favorite missing without daemon: %d", code)
 	}
-	cfgPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "clipdepot", "config.yaml")
+	cfgPath, err := paths.ConfigFile()
+	if err != nil {
+		t.Fatal(err)
+	}
 	os.MkdirAll(filepath.Dir(cfgPath), 0o700)
 	os.WriteFile(cfgPath, []byte("storage:\n  max_items: -1\n"), 0o600)
 	if _, e, code := run(t, "list", "--json"); code != output.ExitInvalidConfig || !strings.Contains(e, "invalid_config") {

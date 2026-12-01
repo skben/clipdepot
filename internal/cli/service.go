@@ -41,7 +41,7 @@ WantedBy=%[2]s
 }
 
 func cmdService(g *globals) *cobra.Command {
-	cmd := &cobra.Command{Use: "service", Short: "Install or remove automatic start at login (Linux: systemd --user)"}
+	cmd := &cobra.Command{Use: "service", Short: "Install or remove automatic start at login (Linux: systemd --user, macOS: LaunchAgent)"}
 	unitPath := func() (string, error) {
 		d, err := os.UserConfigDir()
 		if err != nil {
@@ -57,10 +57,14 @@ func cmdService(g *globals) *cobra.Command {
 		return nil
 	}
 	cmd.AddCommand(&cobra.Command{
-		Use: "install", Short: "Install and start the systemd user service", Args: cobra.NoArgs,
+		Use: "install", Short: "Start clipdepot now and at every login", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if runtime.GOOS != "linux" {
-				return output.Errorf(output.CodeUnsupported, "service install is only implemented for Linux (systemd) so far")
+			switch runtime.GOOS {
+			case "darwin":
+				return installLaunchd(cmd.Context(), g.stdout)
+			case "linux":
+			default:
+				return output.Errorf(output.CodeUnsupported, "service install is only implemented for Linux (systemd) and macOS (launchd) so far")
 			}
 			exe, err := os.Executable()
 			if err != nil {
@@ -93,10 +97,14 @@ func cmdService(g *globals) *cobra.Command {
 			return nil
 		},
 	}, &cobra.Command{
-		Use: "uninstall", Short: "Stop and remove the systemd user service", Args: cobra.NoArgs,
+		Use: "uninstall", Short: "Stop clipdepot and remove the automatic start at login", Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
-			if runtime.GOOS != "linux" {
-				return output.Errorf(output.CodeUnsupported, "service uninstall is only implemented for Linux (systemd) so far")
+			switch runtime.GOOS {
+			case "darwin":
+				return uninstallLaunchd(g.stdout)
+			case "linux":
+			default:
+				return output.Errorf(output.CodeUnsupported, "service uninstall is only implemented for Linux (systemd) and macOS (launchd) so far")
 			}
 			p, err := unitPath()
 			if err != nil {

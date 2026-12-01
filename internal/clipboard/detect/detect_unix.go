@@ -3,7 +3,6 @@
 package detect
 
 import (
-	"log/slog"
 	"os"
 
 	"clipdepot/internal/clipboard"
@@ -12,13 +11,14 @@ import (
 )
 
 var factories = map[string]factory{
-	"wayland": func(l *slog.Logger) (clipboard.Provider, error) {
+	"wayland": func(o Options) (clipboard.Provider, error) {
 		if os.Getenv("WAYLAND_DISPLAY") == "" {
 			return nil, clipboard.ErrUnsupported
 		}
-		return wayland.New(l)
+		return wayland.New(o.Log)
 	},
-	"x11": func(l *slog.Logger) (clipboard.Provider, error) {
+	"x11": func(o Options) (clipboard.Provider, error) {
+		l := o.Log
 		if os.Getenv("DISPLAY") == "" {
 			return nil, clipboard.ErrUnsupported
 		}

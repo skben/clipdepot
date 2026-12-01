@@ -16,8 +16,8 @@
 | Linux with Wayland (Sway, KDE, Hyprland…) | ✅ Should work, but not tested yet; needs `wl-clipboard` |
 | Linux on GNOME Wayland | ❌ No; GNOME does not allow clipboard managers |
 | ChromeOS (Linux / Crostini) | ⚠️ Only copies made in **Linux apps**. Copies made in Chrome or other ChromeOS apps don't reach Linux unless a Linux window has focus. |
-| macOS | ⏳ Not yet; searching, the CLI and the AI tools work, but nothing is recorded |
-| Windows | ⏳ Not yet; same as macOS |
+| macOS (Intel and Apple Silicon) | ✅ Yes; checks the clipboard twice a second |
+| Windows | ⏳ Not yet; searching, the CLI and the AI tools work, but nothing is recorded |
 
 ---
 
@@ -73,11 +73,9 @@ echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc && source ~/.bashrc   # L
 echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.zshrc && source ~/.zshrc     # macOS
 ```
 
-## 3. Start recording (Linux)
+## 3. Start recording
 
-> **macOS:** recording is not available yet, and `clipdepot service install` is Linux-only. Skip to [section 5](#5-use-it-from-claude-code) if you want to set up the AI tools; the other commands work but your history stays empty for now.
-
-The easiest way is to start clipdepot automatically every time you log in (Linux):
+The easiest way is to start clipdepot automatically every time you log in (systemd on Linux, a LaunchAgent on macOS):
 
 ```sh
 clipdepot service install
@@ -92,13 +90,13 @@ clipdepot start
 Check that it is running:
 
 ```sh
-clipdepot status      # should say: daemon running, provider x11 (or wayland)
+clipdepot status      # should say: daemon running, provider x11, wayland or darwin (macOS)
 clipdepot doctor      # checks that clipdepot can read your clipboard
 ```
 
 ## 4. Try it
 
-Copy some text in any (Linux) app, then:
+Copy some text in any app (on ChromeOS: any Linux app), then:
 
 ```sh
 clipdepot list                  # what you copied, newest first
@@ -169,11 +167,13 @@ All settings: run `clipdepot config init`, then edit `~/.config/clipdepot/config
 |---|---|
 | `clipdepot start` says *already running* | It is already running, probably as the login service. Check with `clipdepot status`. |
 | `clipdepot list` is empty | Run `clipdepot status`. If `captured 0`, nothing reached clipdepot. On ChromeOS, copies made in Chrome are not visible to Linux (see the table at the top). |
-| `status` says *not running* | Start it with `clipdepot start`, or read the log: `journalctl --user -u clipdepot` (service) or `~/.local/share/clipdepot/daemon.log`. |
+| `status` says *not running* | Start it with `clipdepot start`, or read the log: `journalctl --user -u clipdepot` (Linux service) or `daemon.log` in `~/.local/share/clipdepot/` (Linux) or `~/Library/Application Support/clipdepot/` (macOS). |
 | *no usable clipboard provider* | On Wayland install `wl-clipboard`. On GNOME Wayland, recording is not possible. |
 | `copy` says *daemon not running* | `copy` needs the background service: `clipdepot start`. |
 | Claude Code doesn't show the tools | Open a new session, and check `claude mcp list`. |
 | `go` says *exec format error* (macOS) | You installed the Linux build of Go. Run `rm -rf ~/.local/go` and install the macOS one (section 1). |
+| *command not found: go* (macOS) | The PATH line must be in `~/.zshrc`, not `~/.bashrc`: macOS uses zsh. Add it (section 1), then `source ~/.zshrc`. |
+| A copy is missing (macOS) | macOS has no clipboard notifications, so clipdepot checks twice a second: if you copy twice within half a second, only the last copy is kept. Lower `monitor.polling_interval_ms` in the config to check more often. |
 
 ## Uninstall
 
@@ -189,7 +189,7 @@ rm -r ~/.local/share/clipdepot ~/.config/clipdepot   # deletes your history and 
 **macOS:**
 
 ```sh
-clipdepot stop 2>/dev/null              # stop the background process, if you started it
+clipdepot service uninstall             # stop the login service
 claude mcp remove clipdepot --scope user
 rm ~/.local/bin/clipdepot
 rm -r ~/Library/Application\ Support/clipdepot ~/Library/Caches/clipdepot   # deletes your history and settings

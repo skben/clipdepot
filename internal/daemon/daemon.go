@@ -110,7 +110,7 @@ func Run(ctx context.Context, o Options) error {
 	prov := o.Provider
 	var provErr error
 	if prov == nil {
-		prov, provErr = detect.Open(cfg.Monitor.Provider, log)
+		prov, provErr = detect.Open(cfg.Monitor.Provider, detect.Options{Log: log, PollInterval: time.Duration(cfg.Monitor.PollingIntervalMS) * time.Millisecond})
 	}
 	if provErr != nil {
 		if cfg.Monitor.Enabled {

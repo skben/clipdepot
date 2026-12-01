@@ -6,12 +6,20 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"clipdepot/internal/clipboard"
 )
 
+// Options configures provider construction.
+type Options struct {
+	Log          *slog.Logger
+	PollInterval time.Duration // polling providers only (macOS)
+}
+
 // Open returns a provider by name ("auto" picks the best available).
-func Open(name string, log *slog.Logger) (clipboard.Provider, error) {
+func Open(name string, o Options) (clipboard.Provider, error) {
+	log := o.Log
 	if env := os.Getenv("CLIPDEPOT_PROVIDER"); env != "" {
 		name = env
 	}
@@ -20,11 +28,11 @@ func Open(name string, log *slog.Logger) (clipboard.Provider, error) {
 		if !ok {
 			return nil, fmt.Errorf("%w: provider %q not available on this platform", clipboard.ErrUnsupported, name)
 		}
-		return f(log)
+		return f(o)
 	}
 	var errs []error
 	for _, n := range order {
-		p, err := factories[n](log)
+		p, err := factories[n](o)
 		if err == nil {
 			return p, nil
 		}
@@ -34,4 +42,4 @@ func Open(name string, log *slog.Logger) (clipboard.Provider, error) {
 	return nil, fmt.Errorf("%w: %v", clipboard.ErrUnsupported, errors.Join(errs...))
 }
 
-type factory func(*slog.Logger) (clipboard.Provider, error)
+type factory func(Options) (clipboard.Provider, error)

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -18,7 +19,7 @@ func cmdDoctor(g *globals) *cobra.Command {
 		Short: "Check which clipboard provider works on this system",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			p, err := detect.Open(g.cfg.Monitor.Provider, g.logger(g.stderr))
+			p, err := detect.Open(g.cfg.Monitor.Provider, detect.Options{Log: g.logger(g.stderr), PollInterval: time.Duration(g.cfg.Monitor.PollingIntervalMS) * time.Millisecond})
 			if err != nil {
 				return err
 			}

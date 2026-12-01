@@ -3,6 +3,7 @@ module clipdepot
 go 1.27.4
 
 require (
+	github.com/ebitengine/purego v0.11.3
 	github.com/jezek/xgb v1.3.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/ncruces/go-sqlite3 v0.38.1
